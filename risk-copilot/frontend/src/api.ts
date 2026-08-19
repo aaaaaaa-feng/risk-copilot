@@ -1,4 +1,20 @@
-import type { AuditVerification, DraftResponse, Health, QueryResult } from "./types";
+import type {
+  AnalyticsResult,
+  AnalyticsTemplateId,
+  AnalyticsTemplate,
+  AuditEventPage,
+  AuditVerification,
+  Capabilities,
+  DatasetOverview,
+  DateWindow,
+  DraftResponse,
+  Health,
+  ModelGateKey,
+  ModelReport,
+  ModelSpec,
+  PublicSettings,
+  QueryResult,
+} from "./types";
 
 const API_ROOT = "/api/v1";
 
@@ -52,6 +68,18 @@ export function fetchHealth(): Promise<Health> {
   return requestJson<Health>("/health");
 }
 
+export function fetchCapabilities(apiToken: string): Promise<Capabilities> {
+  return requestJson<Capabilities>("/capabilities", { headers: headers(apiToken) });
+}
+
+export function fetchPublicSettings(apiToken: string): Promise<PublicSettings> {
+  return requestJson<PublicSettings>("/settings/public", { headers: headers(apiToken) });
+}
+
+export function fetchDatasetOverview(apiToken: string): Promise<DatasetOverview> {
+  return requestJson<DatasetOverview>("/datasets/overview", { headers: headers(apiToken) });
+}
+
 export function createDraft(prompt: string, apiToken: string): Promise<DraftResponse> {
   return requestJson<DraftResponse>("/data-agent/drafts", {
     method: "POST",
@@ -79,5 +107,50 @@ export function executePreview(
 export function verifyAudit(apiToken: string): Promise<AuditVerification> {
   return requestJson<AuditVerification>("/audit/verify", {
     headers: headers(apiToken),
+  });
+}
+
+export function fetchAuditEvents(apiToken: string, limit = 50): Promise<AuditEventPage> {
+  return requestJson<AuditEventPage>(`/audit/events?limit=${limit}`, {
+    headers: headers(apiToken),
+  });
+}
+
+export function fetchAnalyticsTemplates(apiToken: string): Promise<AnalyticsTemplate[]> {
+  return requestJson<{ templates: AnalyticsTemplate[] }>("/analytics-agent/templates", {
+    headers: headers(apiToken),
+  }).then((payload) => payload.templates);
+}
+
+export function runAnalytics(
+  templateId: AnalyticsTemplateId,
+  dateWindow: DateWindow,
+  dimension: string,
+  apiToken: string,
+): Promise<AnalyticsResult> {
+  return requestJson<AnalyticsResult>("/analytics-agent/runs", {
+    method: "POST",
+    headers: headers(apiToken, true),
+    body: JSON.stringify({
+      template_id: templateId,
+      date_window: dateWindow,
+      dimension,
+    }),
+  });
+}
+
+export function fetchModelSpec(apiToken: string): Promise<ModelSpec> {
+  return requestJson<ModelSpec>("/model-agent/spec", { headers: headers(apiToken) });
+}
+
+export function runModel(
+  specHash: string,
+  confirmations: ModelGateKey[],
+  apiToken: string,
+): Promise<ModelReport> {
+  return requestJson<ModelReport>("/model-agent/runs", {
+    method: "POST",
+    headers: headers(apiToken, true),
+    body: JSON.stringify({ spec_hash: specHash, confirmations }),
   });
 }

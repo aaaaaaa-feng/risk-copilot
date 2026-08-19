@@ -1,6 +1,6 @@
-# Risk Copilot v0.1
+# Risk Copilot v0.4 Local Demo
 
-本目录包含 Risk Copilot 的全部应用代码。v0.1 是一个**本机、合成数据、外部 LLM 关闭**的 Data Agent 安全纵向闭环。
+本目录包含 Risk Copilot 的全部应用代码。v0.4 是一个**本机、合成数据、外部 LLM 关闭**的三 Agent 风控研发工作台。
 
 ## 已实现
 
@@ -11,12 +11,17 @@
 - SQLite 只读 URI、`query_only`、authorizer、超时、最大行数和响应大小限制。
 - 默认且不可由客户端关闭的字段脱敏。
 - 不记录结果行或凭据的 HMAC 链式审计，以及独立封存的审计头。
-- React 工作台；Analytics Agent 和 Model Agent 明确显示为规划中。
+- Data Agent 结果图表、可排序结果表和安全审计验证。
+- Analytics Agent 两个版本化模板：资产质量监控与 A/B 统计方法演示。
+- Model Agent 受控流程：七项门禁、固定 WOE、LR、Train/Validation/OOT、AUC/KS/PSI、阈值情景和带哈希 JSON 草稿。
+- 数据中心：来源哈希、质量概览、分布、字段等级与脱敏预览。
+- 治理中心：真实能力矩阵、运行配置与不含敏感正文的审计事件。
 
-## 未实现
+## 仍未实现
 
-- 生产数据库、任意原始 SQL、在线 LLM、API Key 保存。
-- Analytics Agent、Model Agent、AutoML、多用户 RBAC、生产部署。
+- 生产数据库、任意原始 SQL、在线 LLM、API Key 保存、文件上传。
+- 多用户 RBAC、远程部署、外部不可抵赖审计、真实 A/B 随机实验。
+- AutoML、树模型、独立模型验证、人工签署、生产评分卡或策略上线。
 
 这里通过的测试只能证明当前代码在本地合成场景中的行为，不能证明生产安全或业务效果。
 
@@ -69,11 +74,11 @@ make audit
 
 ## 安全配置
 
-参考 `.env.example`。如果要允许非回环访问，必须配置至少 24 字符的 `RISK_COPILOT_API_TOKEN`，并由反向代理提供 TLS。v0.1 不应暴露到公网。
+参考 `.env.example`。如果要允许非回环访问，必须配置至少 24 字符的 `RISK_COPILOT_API_TOKEN`，并由反向代理提供 TLS。当前版本不应暴露到公网。
 
 本地运行时会在 `runtime/secrets/audit_hmac.key` 生成 32 字节审计密钥，文件权限为 `0600`，整个 `runtime/` 被 Git 忽略。团队或生产环境应改用部署平台的 Secret Manager，并另行完成威胁建模。
 
-v0.1 只支持单个服务进程。审计链用于发现本地日志的常规篡改或截断，不是外部不可抵赖账本，也不能抵御拥有同一系统账户和密钥权限的攻击者。
+当前版本只支持单个服务进程。审计链用于发现本地日志的常规篡改或截断，不是外部不可抵赖账本，也不能抵御拥有同一系统账户和密钥权限的攻击者。
 
 ## 演示问题
 

@@ -109,9 +109,11 @@ def test_modified_approval_token_is_rejected(tmp_path: Path) -> None:
     AuditStore(path, b"a" * 32)
     approvals = ApprovalStore(path, b"a" * 32, ttl_seconds=60)
     preview = approvals.create(_compiled_query())
+    replacement = "1" if preview.approval_token[-1] != "1" else "0"
+    tampered_token = preview.approval_token[:-1] + replacement
 
     with pytest.raises(ApprovalError) as invalid:
-        approvals.consume(preview.preview_id, preview.approval_token[:-1] + "0")
+        approvals.consume(preview.preview_id, tampered_token)
     assert invalid.value.reason_code == "approval_invalid"
 
 

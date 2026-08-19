@@ -18,7 +18,7 @@ async def test_health_discloses_truthful_runtime_mode(client: AsyncClient) -> No
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "version": "0.1.0",
+        "version": "0.4.0",
         "access_mode": "loopback_only",
         "data_mode": "synthetic_demo_only",
         "llm_mode": "disabled",

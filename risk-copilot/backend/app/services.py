@@ -5,11 +5,14 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from .analytics import AnalyticsService
 from .approvals import ApprovalStore
 from .audit import AuditStore, load_or_create_hmac_key
 from .catalog import SYNTHETIC_CREDIT_CATALOG, DatasetCatalog
 from .config import Settings
+from .datasets import DatasetService
 from .demo_data import ensure_demo_database
+from .modeling import ModelService
 from .planner import DemoIntentPlanner
 from .query_compiler import QueryCompiler
 from .query_executor import ReadOnlySQLiteExecutor
@@ -24,6 +27,9 @@ class Services:
     executor: ReadOnlySQLiteExecutor
     audit: AuditStore
     approvals: ApprovalStore
+    datasets: DatasetService
+    analytics: AnalyticsService
+    modeling: ModelService
 
     @classmethod
     def build(cls, settings: Settings) -> Services:
@@ -48,6 +54,9 @@ class Services:
             max_rows=settings.max_rows,
             max_response_bytes=settings.max_response_bytes,
         )
+        datasets = DatasetService(demo_path)
+        analytics = AnalyticsService(demo_path)
+        modeling = ModelService(demo_path)
         return cls(
             settings=settings,
             catalog=catalog,
@@ -56,4 +65,7 @@ class Services:
             executor=executor,
             audit=audit,
             approvals=approvals,
+            datasets=datasets,
+            analytics=analytics,
+            modeling=modeling,
         )

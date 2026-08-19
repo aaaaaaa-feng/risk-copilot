@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .models import AuditEventView
+
 
 class AuditIntegrityError(RuntimeError):
     """Raised when audit storage cannot safely accept an event."""
@@ -241,6 +243,44 @@ class AuditStore:
     def verify(self) -> AuditVerificationResult:
         with self._lock:
             return self._verify()
+
+    def recent_events(self, limit: int = 50) -> list[AuditEventView]:
+        """Return a safe projection that never includes request bodies, rows, tokens or hashes."""
+
+        bounded_limit = max(1, min(limit, 200))
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    """
+                    SELECT sequence, occurred_at, action, status, object_id, plan_hash,
+                           rows_returned, duration_ms, reason_code
+                    FROM audit_events
+                    ORDER BY sequence DESC
+                    LIMIT ?
+                    """,
+                    (bounded_limit,),
+                ).fetchall()
+            finally:
+                connection.close()
+        return [
+            AuditEventView(
+                sequence=int(row["sequence"]),
+                occurred_at=str(row["occurred_at"]),
+                action=str(row["action"]),
+                status=str(row["status"]),
+                object_id=str(row["object_id"]) if row["object_id"] is not None else None,
+                plan_hash_prefix=(
+                    str(row["plan_hash"])[:12] if row["plan_hash"] is not None else None
+                ),
+                rows_returned=(
+                    int(row["rows_returned"]) if row["rows_returned"] is not None else None
+                ),
+                duration_ms=(int(row["duration_ms"]) if row["duration_ms"] is not None else None),
+                reason_code=(str(row["reason_code"]) if row["reason_code"] is not None else None),
+            )
+            for row in rows
+        ]
 
     def _verify(self) -> AuditVerificationResult:
         connection = self._connect()
